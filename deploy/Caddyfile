@@ -1,0 +1,8 @@
+# Caddy automatically obtains and renews a Let's Encrypt certificate for RELAY_DOMAIN.
+# Streaming responses (SSE) flush immediately and WebSockets pass through untouched.
+# Request-path access logging is intentionally omitted because /c/<token>/... paths carry routing tokens.
+{$RELAY_DOMAIN} {
+	reverse_proxy relay:8787 {
+		flush_interval -1
+	}
+}

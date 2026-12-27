@@ -1,0 +1,46 @@
+{
+    "$schema": "./node_modules/wrangler/config-schema.json",
+    "name": "shiro-relay",
+    "main": "worker/src/index.ts",
+    "compatibility_date": "2026-06-01",
+    // Lets a phone hanging up cancel in-flight HTTP requests on the desktop.
+    "compatibility_flags": ["enable_request_signal", "request_signal_passthrough"],
+    "durable_objects": {
+        "bindings": [{ "name": "TUNNEL", "class_name": "TunnelDO" }]
+    },
+    // SQLite-backed Durable Objects + WebSocket Hibernation run on the Workers Free plan.
+    "migrations": [{ "tag": "v1", "new_sqlite_classes": ["TunnelDO"] }],
+    // Serve on your own domain instead of *.workers.dev:
+    // "routes": [{ "pattern": "relay.example.com", "custom_domain": true }],
+    "vars": {
+        "APNS_TOPICS": "app.shirointelligence.shiro"
+        // Optional secrets (set via `wrangler secret put <NAME>` or Cloudflare dashboard):
+        //   RELAY_REGISTRATION_KEY    shared key desktops must present to register
+        //   RELAY_TOKEN_SECRET        HS256 secret for per-user relay JWTs (aud: "shiro-relay" or "alma-relay")
+        //   RELAY_JWKS                JSON Web Key Set (EdDSA / ES256) for asymmetric relay tokens
+        //   REVOKED_SUB               comma-separated revoked JWT `sub` values
+        //   REVOKED_JTI               comma-separated revoked JWT `jti` values
+        //   APNS_KEY                  Apple Push Notification .p8 private key (PEM)
+        //   APNS_KEY_ID               Apple APNs 10-character key ID
+        //   APNS_TEAM_ID              Apple Developer Team ID
+        //   FCM_SERVICE_ACCOUNT       Firebase service-account JSON for Android push
+        //   TURN_SECRET               coturn static-auth-secret (when TURN_PROVIDER="coturn")
+        //   TURN_KEY_ID               Cloudflare Calls TURN key ID (when TURN_PROVIDER="cloudflare")
+        //   TURN_KEY_API_TOKEN        Cloudflare Calls TURN API token (when TURN_PROVIDER="cloudflare")
+        //
+        // Optional non-secret vars:
+        // "LOCATION_HINT": "auto",          // "auto" (nearest of apac/enam/wnam/weur via request.cf) or a fixed hint like "apac"
+        // "DEFAULT_LOCATION_HINT": "apac",  // fallback region when LOCATION_HINT="auto" and request.cf is absent
+        // "LEGACY_FALLBACK": "0",           // skip probing un-hinted legacy DOs once all desktops migrated
+        // "FLOW_STREAM_WINDOW_KB": "16384", // proto 3/4 per-stream credit window (default 1024 KiB)
+        // "FLOW_BODY_WINDOW_KB": "16384",   // proto 2+ upload body credit window (default 4096 KiB)
+        // "TURN_PROVIDER": "coturn",        // "coturn" (default) or "cloudflare"
+        // "TURN_URLS": "stun:turn.example.com:3478,turn:turn.example.com:3478?transport=udp,turn:turn.example.com:3478?transport=tcp",
+        // "TURN_TTL": "43200",              // TURN credential lifetime in seconds (300..86400)
+        // "TURN_CACHE_S": "600",            // isolate cache TTL for TURN_PROVIDER=cloudflare (0 disables)
+        // "MAX_BODY_MB": "100",             // streaming request body limit for proto 2+
+        // "RESUME_GRACE_S": "30",           // seconds to hold bridged sockets across desktop reconnects
+        // "RELAY_PROTOCOL": "4"             // max advertised protocol version (1..4)
+    },
+    "observability": { "enabled": true }
+}
