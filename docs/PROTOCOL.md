@@ -13,7 +13,7 @@ desktop (agent) ──WSS /agent?th=<tokenHash>──▶ relay ◀── HTTPS/W
 | none / `1` | `1` | JSON text frames only (`hreq`/`hres`/`hchunk`/`wmsg` with base64 `b` or text `s`) |
 | `2` | `2` | Binary framing (`HCHUNK=1`, `HBODY=2`, `WBIN=3`, `WTEXT=4`) + streamed request bodies with `hack` credit |
 | `3` | `3` | Per-stream downstream credit (`window` advertised in `registered`, batched `ack` frames) |
-| `4` | `4` | Shiro protocol 4: retains v3 binary framing, `window`, `ack`, and `resume`; supports `/__shiro_e2e__` and `/__alma_e2e__` |
+| `4` | `4` | Shiro protocol 4: retains v3 binary framing, `window`, `ack`, and `resume` over `/__shiro_e2e__` |
 
 Set `RELAY_PROTOCOL=1|2|3|4` to cap the maximum protocol advertised by a relay.
 
@@ -37,7 +37,7 @@ Set `RELAY_PROTOCOL=1|2|3|4` to cap the maximum protocol advertised by a relay.
 | agent → relay | `{t:'hres', id, status, headers}` | HTTP response head (must arrive within 120 s). |
 | agent → relay | `{t:'hchunk', id, b}` | Base64 HTTP response body chunk (proto 1 or fallback). |
 | agent → relay | `{t:'hend', id}` / `{t:'herr', id, message}` | HTTP response complete or upstream error. |
-| relay → agent | `{t:'wopen', id, path}` | Client opened a WebSocket (e.g. `/__shiro_e2e__` or `/__alma_e2e__`). |
+| relay → agent | `{t:'wopen', id, path}` | Client opened a WebSocket (e.g. `/__shiro_e2e__`). |
 | agent → relay | `{t:'wopened', id}` / `{t:'werr', id, message}` | Desktop accepted or rejected the bridged WebSocket (pre-open messages queued up to 4 MiB). |
 | both | `{t:'wmsg', id, s}` / `{t:'wmsg', id, b}` | Text or base64 binary WebSocket message (proto 1 or fallback). |
 | both | `{t:'wclose', id, code?, reason?}` | Close bridged WebSocket (reasons truncated cleanly at ≤ 120 UTF-8 bytes). |

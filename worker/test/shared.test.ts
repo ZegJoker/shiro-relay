@@ -82,10 +82,10 @@ describe('protocol and healthz contract', () => {
         assert.equal(full.region, 'wnam');
     });
 
-    it('parses /c/<token>/... paths including /__shiro_e2e__ and /__alma_e2e__', () => {
+    it('parses /c/<token>/... paths including /__shiro_e2e__', () => {
         const tok = 'AbCdEfGhIjKlMnOpQrStUvWxYz012345';
         assert.deepEqual(parseClientPath(`/c/${tok}/__shiro_e2e__`), { code: tok, rest: '/__shiro_e2e__' });
-        assert.deepEqual(parseClientPath(`/c/${tok}/__alma_e2e__`), { code: tok, rest: '/__alma_e2e__' });
+        assert.deepEqual(parseClientPath(`/c/${tok}/ws/events`), { code: tok, rest: '/ws/events' });
         assert.deepEqual(parseClientPath(`/c/${tok}`), { code: tok, rest: '/' });
         assert.equal(parseClientPath('/c/short/test'), null);
         assert.equal(parseClientPath('/healthz'), null);
@@ -139,16 +139,14 @@ describe('sha256hex, base64, and HS256 JWT rotation', () => {
         }
     });
 
-    it('accepts both shiro-relay and alma-relay HS256 audiences and enforces exp/nbf/secret rotation', async () => {
+    it('accepts shiro-relay HS256 audience and enforces exp/nbf/secret rotation', async () => {
         const now = Math.floor(Date.now() / 1000);
         const tokShiro = signJwt('secret-A', { sub: 'u1', aud: 'shiro-relay', exp: now + 600 });
-        const tokAlma = signJwt('secret-A', { sub: 'u2', aud: 'alma-relay', exp: now + 600 });
         const tokOther = signJwt('secret-A', { sub: 'u3', aud: 'other-aud', exp: now + 600 });
         const tokExpired = signJwt('secret-A', { sub: 'u4', aud: 'shiro-relay', exp: now - 10 });
         const tokFutureNbf = signJwt('secret-A', { sub: 'u5', aud: 'shiro-relay', nbf: now + 120, exp: now + 600 });
 
         assert.equal((await verifyRelayToken(tokShiro, 'secret-A'))?.sub, 'u1');
-        assert.equal((await verifyRelayToken(tokAlma, 'secret-A'))?.sub, 'u2');
         assert.equal(await verifyRelayToken(tokShiro, 'secret-B'), null);
         assert.equal(await verifyRelayToken(tokOther, 'secret-A'), null);
         assert.equal(await verifyRelayToken(tokExpired, 'secret-A'), null);

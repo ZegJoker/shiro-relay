@@ -16,7 +16,7 @@
         "APNS_TOPICS": "app.shirointelligence.shiro"
         // Optional secrets (set via `wrangler secret put <NAME>` or Cloudflare dashboard):
         //   RELAY_REGISTRATION_KEY    shared key desktops must present to register
-        //   RELAY_TOKEN_SECRET        HS256 secret for per-user relay JWTs (aud: "shiro-relay" or "alma-relay")
+        //   RELAY_TOKEN_SECRET        HS256 secret for per-user relay JWTs (aud: "shiro-relay")
         //   RELAY_JWKS                JSON Web Key Set (EdDSA / ES256) for asymmetric relay tokens
         //   REVOKED_SUB               comma-separated revoked JWT `sub` values
         //   REVOKED_JTI               comma-separated revoked JWT `jti` values

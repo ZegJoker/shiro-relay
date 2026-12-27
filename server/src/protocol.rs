@@ -194,8 +194,8 @@ mod tests {
             Some((tok, "/__shiro_e2e__"))
         );
         assert_eq!(
-            parse_client_path(&format!("/c/{tok}/__alma_e2e__")),
-            Some((tok, "/__alma_e2e__"))
+            parse_client_path(&format!("/c/{tok}/ws/events")),
+            Some((tok, "/ws/events"))
         );
         assert_eq!(parse_client_path(&format!("/c/{tok}")), Some((tok, "/")));
         assert_eq!(parse_client_path("/c/short/path"), None);

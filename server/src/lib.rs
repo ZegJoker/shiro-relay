@@ -212,7 +212,7 @@ async fn handle_agent_upgrade(
     };
     let expected_th = query.th.or_else(|| {
         headers
-            .get("x-alma-token-hash")
+            .get("x-shiro-token-hash")
             .and_then(|v| v.to_str().ok())
             .map(str::to_string)
     });
@@ -846,7 +846,7 @@ async fn handle_client_http(
         if matches!(
             lower.as_str(),
             "host" | "connection" | "content-length" | "accept-encoding" | "transfer-encoding"
-        ) || lower.starts_with("x-alma-tunnel")
+        ) || lower.starts_with("x-shiro-tunnel")
             || lower.starts_with("cf-")
         {
             continue;

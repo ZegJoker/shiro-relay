@@ -515,10 +515,10 @@ export function closeReason(reason: unknown, max: number = 120): string {
 }
 
 // ---------------------------------------------------------------------------
-// Signed relay tokens (HS256 via RELAY_TOKEN_SECRET; accepts aud "shiro-relay" or "alma-relay").
+// Signed relay tokens (HS256 via RELAY_TOKEN_SECRET; accepts aud "shiro-relay").
 // ---------------------------------------------------------------------------
 export const RELAY_AUDIENCE = 'shiro-relay';
-export const ACCEPTED_RELAY_AUDIENCES: ReadonlySet<string> = new Set(['shiro-relay', 'alma-relay']);
+export const ACCEPTED_RELAY_AUDIENCES: ReadonlySet<string> = new Set(['shiro-relay']);
 
 let cachedVerifyKey: { secret: string; key: CryptoKey } | null = null;
 async function relayVerifyKey(secret: string): Promise<CryptoKey> {

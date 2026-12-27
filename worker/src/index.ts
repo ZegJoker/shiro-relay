@@ -110,7 +110,7 @@ const healthCache = new Map<string, string>();
 const json = (status: number, obj: unknown): Response =>
     new Response(JSON.stringify(obj), { status, headers: JSON_HEADERS });
 
-const OFFLINE_HEADER = 'x-alma-tunnel-offline';
+const OFFLINE_HEADER = 'x-shiro-tunnel-offline';
 const OFFLINE_BODY = JSON.stringify({ error: 'Desktop is offline or the connect code is invalid' });
 const OFFLINE_HEADERS: Record<string, string> = Object.freeze({
     'content-type': 'application/json',
@@ -196,7 +196,7 @@ export default {
                 return json(426, { error: 'WebSocket upgrade required' });
             }
             const url = new URL(request.url);
-            const th = url.searchParams.get('th') || request.headers.get('x-alma-token-hash') || '';
+            const th = url.searchParams.get('th') || request.headers.get('x-shiro-token-hash') || '';
             if (!isTokenHash(th)) {
                 return json(400, { error: 'Missing or invalid token hash (th)' });
             }
@@ -205,7 +205,7 @@ export default {
                 return json(429, { error: 'Slow down' });
             }
             const fwd = new Request('https://tunnel/agent', request);
-            fwd.headers.set('x-alma-tunnel-role', 'agent');
+            fwd.headers.set('x-shiro-tunnel-role', 'agent');
             const hint = agentHintFor(env, request, url);
             return tunnelWithHint(env, th, hint).fetch(fwd);
         }
@@ -228,7 +228,7 @@ export default {
         const length = Number(request.headers.get('content-length'));
         if (request.body && !(length > 0 && length <= SMALL_BODY)) {
             const probe = await tunnel.fetch(
-                new Request('https://tunnel/', { headers: { 'x-alma-tunnel-role': 'probe' } })
+                new Request('https://tunnel/', { headers: { 'x-shiro-tunnel-role': 'probe' } })
             );
             return (probe.headers.has(OFFLINE_HEADER) ? legacy : tunnel).fetch(clientRequest(target, request));
         }
@@ -247,7 +247,7 @@ export default {
 
 function clientRequest(target: string, init: Request | RequestInit): Request {
     const fwd = new Request(target, init);
-    fwd.headers.set('x-alma-tunnel-role', 'client');
+    fwd.headers.set('x-shiro-tunnel-role', 'client');
     return fwd;
 }
 
@@ -274,7 +274,7 @@ const ROUTE_CACHE_MAX = 4096;
 const ROUTE_CACHE_TTL_S = 120;
 const ROUTE_CACHE_TTL_MS = ROUTE_CACHE_TTL_S * 1000;
 const routeCache = new Map<string, { hint: string; at: number }>();
-const routeCacheKey = (origin: string, th: string): string => `${origin}/__alma_route_cache/v1/${th}`;
+const routeCacheKey = (origin: string, th: string): string => `${origin}/__shiro_route_cache/v1/${th}`;
 
 function getEdgeCache(): Cache | undefined {
     return (globalThis as unknown as { caches?: { default?: Cache } }).caches?.default;
@@ -349,7 +349,7 @@ async function liveTunnel(env: WorkerEnv, hash: string): Promise<TunnelProof | n
         return await Promise.any(
             hints.map(async hint => {
                 const response = await tunnelWithHint(env, hash, hint).fetch('https://tunnel/', {
-                    headers: { 'x-alma-tunnel-role': 'proof' },
+                    headers: { 'x-shiro-tunnel-role': 'proof' },
                 });
                 if (response.status !== 200) throw new Error('offline');
                 return (await response.json()) as TunnelProof;
@@ -362,7 +362,7 @@ async function liveTunnel(env: WorkerEnv, hash: string): Promise<TunnelProof | n
 
 async function probeHintOnline(env: WorkerEnv, th: string, hint: string): Promise<string> {
     const res = await tunnelWithHint(env, th, hint).fetch(
-        new Request('https://tunnel/', { headers: { 'x-alma-tunnel-role': 'probe' } })
+        new Request('https://tunnel/', { headers: { 'x-shiro-tunnel-role': 'probe' } })
     );
     res.body?.cancel?.().catch(() => {});
     if (res.headers.has(OFFLINE_HEADER)) {
@@ -427,7 +427,7 @@ async function routeAutoClient(
     const length = Number(request.headers.get('content-length'));
     if (request.body && !(length > 0 && length <= SMALL_BODY)) {
         const primaryProbe = await tunnelWithHint(env, th, primary).fetch(
-            new Request('https://tunnel/', { headers: { 'x-alma-tunnel-role': 'probe' } })
+            new Request('https://tunnel/', { headers: { 'x-shiro-tunnel-role': 'probe' } })
         );
         primaryProbe.body?.cancel?.().catch(() => {});
         if (!primaryProbe.headers.has(OFFLINE_HEADER)) {
@@ -888,7 +888,7 @@ export class TunnelDO extends DurableObject<WorkerEnv> {
     }
 
     async fetch(request: Request): Promise<Response> {
-        const role = request.headers.get('x-alma-tunnel-role');
+        const role = request.headers.get('x-shiro-tunnel-role');
         if (role === 'quota') {
             const lane = (request.headers.get('lane') || 'agent') as RateLimitLane;
             const limiter = new Buckets();
@@ -905,7 +905,7 @@ export class TunnelDO extends DurableObject<WorkerEnv> {
             return agent ? json(200, { account: agent.account }) : offline();
         }
         if (role === 'probe') return this.agentInfo() ? new Response(null, { status: 204 }) : offline();
-        if (role === 'evict') return this.handleEvict(Number(request.headers.get('x-alma-evict-at') || 0));
+        if (role === 'evict') return this.handleEvict(Number(request.headers.get('x-shiro-evict-at') || 0));
         if (role === 'client') {
             if ((request.headers.get('upgrade') || '').toLowerCase() === 'websocket') {
                 return this.acceptClientSocket(request);
@@ -944,7 +944,7 @@ export class TunnelDO extends DurableObject<WorkerEnv> {
     evictOtherRegions(th: string, myHint: string, registeredAt: number): Promise<PromiseSettledResult<Response>[]> {
         const targets: string[] = AUTO_LOCATION_HINTS.filter(h => h !== myHint);
         if (legacyFallbackEnabled(this.env) && myHint !== '') targets.push('');
-        const headers = { 'x-alma-tunnel-role': 'evict', 'x-alma-evict-at': String(registeredAt) };
+        const headers = { 'x-shiro-tunnel-role': 'evict', 'x-shiro-evict-at': String(registeredAt) };
         return Promise.allSettled(
             targets.map(h => tunnelWithHint(this.env, th, h).fetch(new Request('https://tunnel/', { headers })))
         );
@@ -1017,7 +1017,7 @@ export class TunnelDO extends DurableObject<WorkerEnv> {
                 k === 'connection' ||
                 k === 'content-length' ||
                 k === 'accept-encoding' ||
-                k.startsWith('x-alma-tunnel') ||
+                k.startsWith('x-shiro-tunnel') ||
                 k.startsWith('cf-')
             ) {
                 continue;
@@ -1810,5 +1810,5 @@ export class TunnelDO extends DurableObject<WorkerEnv> {
 async function permit(env: WorkerEnv, lane: RateLimitLane, identity: string): Promise<boolean> {
     const key = await sha256hex(identity);
     const stub = env.TUNNEL.get(env.TUNNEL.idFromName(`quota:${lane}:${key}`));
-    return (await stub.fetch('https://quota/', { headers: { 'x-alma-tunnel-role': 'quota', lane } })).ok;
+    return (await stub.fetch('https://quota/', { headers: { 'x-shiro-tunnel-role': 'quota', lane } })).ok;
 }

@@ -261,14 +261,14 @@ async fn test_auth_jwt_4401_audiences_and_revocation() {
     assert_eq!(reg1["t"], "registered");
     assert_eq!(reg1["proto"], 3);
 
-    // 3. Valid aud="alma-relay" also succeeds
-    let alma_jwt = sign_hs256_jwt(
+    // 3. Valid aud="shiro-relay" with proto 4 also succeeds
+    let shiro_jwt_2 = sign_hs256_jwt(
         secret,
-        &json!({ "sub": "bob", "aud": "alma-relay", "exp": now + 300 }),
+        &json!({ "sub": "bob", "aud": "shiro-relay", "exp": now + 300 }),
     );
     let (mut ws2, _) = connect_async(format!("ws://{addr}/agent")).await.unwrap();
     ws2.send(TMsg::Text(
-        json!({ "t": "register", "tokenHash": th2, "key": alma_jwt, "proto": 4 })
+        json!({ "t": "register", "tokenHash": th2, "key": shiro_jwt_2, "proto": 4 })
             .to_string()
             .into(),
     ))
@@ -425,8 +425,8 @@ async fn test_ws_bridging_proto4_wbin_wtext_and_proto1_wmsg() {
     assert_eq!(pushed["id"], "p-1");
     assert_eq!(pushed["unsupported"], true);
 
-    // --- Part B: Proto 1 JSON wmsg (b & s) over /c/<token>/__alma_e2e__ ---
-    let tok1 = "alma-e2e-proto1-token-1234567890";
+    // --- Part B: Proto 1 JSON wmsg (b & s) over /c/<token>/__shiro_e2e__ ---
+    let tok1 = "shiro-e2e-proto1-token-1234567890";
     let th1 = sha256_hex(tok1);
     let (mut agent1, _) = connect_async(format!("ws://{addr}/agent")).await.unwrap();
     agent1
@@ -439,11 +439,11 @@ async fn test_ws_bridging_proto4_wbin_wtext_and_proto1_wmsg() {
         .unwrap();
     assert_eq!(next_json(&mut agent1).await["proto"], 1);
 
-    let (mut client1, _) = connect_async(format!("ws://{addr}/c/{tok1}/__alma_e2e__"))
+    let (mut client1, _) = connect_async(format!("ws://{addr}/c/{tok1}/__shiro_e2e__"))
         .await
         .unwrap();
     let wopen1 = next_json(&mut agent1).await;
-    assert_eq!(wopen1["path"], "/__alma_e2e__");
+    assert_eq!(wopen1["path"], "/__shiro_e2e__");
     let wid1 = wopen1["id"].as_str().unwrap().to_string();
     agent1
         .send(TMsg::Text(

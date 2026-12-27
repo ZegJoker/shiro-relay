@@ -34,7 +34,7 @@ By default, a freshly deployed relay is **open** (fine for quick testing: deskto
 # Option A: Simple shared registration key
 npx wrangler secret put RELAY_REGISTRATION_KEY
 
-# Option B: Per-user HS256 JWTs (aud: "shiro-relay" or "alma-relay")
+# Option B: Per-user HS256 JWTs (aud: "shiro-relay")
 npx wrangler secret put RELAY_TOKEN_SECRET
 RELAY_TOKEN_SECRET="your-secret" npm run mint-token -- alice 365
 
@@ -124,7 +124,7 @@ Put a TLS-terminating reverse proxy (Caddy, nginx, or Cloudflare) in front of po
 | `GET /` | Plain-text running banner |
 | `GET /healthz` | Health & capabilities JSON (`service`, `edition`, `version`, `protocol`, `authRequired`, `turnEnabled`, `pushEnabled`, and `agents` on Rust) |
 | `GET /agent?th=<sha256>` | WebSocket endpoint for desktop agents (protocol 1–4) |
-| `ANY /c/<token>/…` | Tunneled HTTP & WebSocket (`/__shiro_e2e__`, `/__alma_e2e__`) traffic |
+| `ANY /c/<token>/…` | Tunneled HTTP & WebSocket (`/__shiro_e2e__`) traffic |
 | `POST /turn` | Short-lived TURN credentials via `Authorization: Bearer <key\|jwt>` or live `X-Shiro-Token: <token>` |
 
 See [docs/PROTOCOL.md](docs/PROTOCOL.md) for the complete wire protocol specification.
@@ -150,8 +150,6 @@ cargo test --manifest-path server/Cargo.toml
 
 ---
 
-## License & Attribution
+## License
 
-MIT License — see [LICENSE](LICENSE).
-
-Derived from the MIT-licensed `alma-relay` (revision `5d21d184a92acaef148b80a32403487342d137ac`).
+MIT License — see [LICENSE](LICENSE) and [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md).

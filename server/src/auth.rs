@@ -1,5 +1,5 @@
 //! Relay authentication: open mode, constant-time RELAY_REGISTRATION_KEY, and
-//! HS256 JWT (RELAY_TOKEN_SECRET accepting aud "shiro-relay" or "alma-relay",
+//! HS256 JWT (RELAY_TOKEN_SECRET accepting aud "shiro-relay",
 //! exp/nbf checks, and REVOKED_SUB / REVOKED_JTI denylists).
 
 use std::collections::HashSet;
@@ -13,7 +13,7 @@ use subtle::ConstantTimeEq;
 
 type HmacSha256 = Hmac<Sha256>;
 
-pub const ACCEPTED_AUDIENCES: [&str; 2] = ["shiro-relay", "alma-relay"];
+pub const ACCEPTED_AUDIENCES: [&str; 1] = ["shiro-relay"];
 
 #[derive(Debug, Clone, Default)]
 pub struct AuthConfig {
@@ -139,7 +139,7 @@ pub fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
     bool::from(a.ct_eq(b))
 }
 
-/// Verifies an HS256 JWT signed with `secret` and audience `"shiro-relay"` or `"alma-relay"`.
+/// Verifies an HS256 JWT signed with `secret` and audience `"shiro-relay"`.
 pub fn verify_hs256_jwt(token: &str, secret: &str, now_secs: i64) -> Option<JwtClaims> {
     if token.len() > 8192 {
         return None;
@@ -266,10 +266,6 @@ mod tests {
             secret,
             &json!({ "sub": "alice", "aud": "shiro-relay", "jti": "ok-1", "exp": now + 60 }),
         );
-        let tok_alma = sign_hs256_jwt(
-            secret,
-            &json!({ "sub": "bob", "aud": "alma-relay", "exp": now + 60 }),
-        );
         let tok_bad_aud = sign_hs256_jwt(
             secret,
             &json!({ "sub": "alice", "aud": "other", "exp": now + 60 }),
@@ -295,12 +291,6 @@ mod tests {
             cfg.authorize_at(Some(&tok_shiro), now),
             AuthOutcome::Allowed {
                 subject: Some("alice".into())
-            }
-        );
-        assert_eq!(
-            cfg.authorize_at(Some(&tok_alma), now),
-            AuthOutcome::Allowed {
-                subject: Some("bob".into())
             }
         );
 
