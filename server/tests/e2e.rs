@@ -580,7 +580,7 @@ async fn test_http_tunneling_proto4_streaming_and_offline_502() {
     let (addr, server) = spawn_server(RelayConfig::default()).await;
     let http = reqwest::Client::new();
 
-    // Offline desktop -> 502
+    // Offline desktop -> 502 with x-shiro-tunnel-offline: 1
     let offline = http
         .get(format!(
             "http://{addr}/c/offline-token-0123456789abcdef/ping"
@@ -589,6 +589,13 @@ async fn test_http_tunneling_proto4_streaming_and_offline_502() {
         .await
         .unwrap();
     assert_eq!(offline.status(), 502);
+    assert_eq!(
+        offline
+            .headers()
+            .get("x-shiro-tunnel-offline")
+            .and_then(|v| v.to_str().ok()),
+        Some("1")
+    );
 
     // Register proto 4 agent
     let tok = "http-tunnel-token-0123456789abcdef";

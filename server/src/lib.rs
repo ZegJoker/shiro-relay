@@ -60,10 +60,16 @@ fn json_response(status: StatusCode, body: Value) -> Response {
 }
 
 fn offline_response() -> Response {
-    json_response(
+    (
         StatusCode::BAD_GATEWAY,
-        json!({ "error": "Desktop is offline or the connect code is invalid" }),
+        [
+            (header::CONTENT_TYPE, "application/json"),
+            (header::ACCESS_CONTROL_ALLOW_ORIGIN, "*"),
+            (HeaderName::from_static("x-shiro-tunnel-offline"), "1"),
+        ],
+        json!({ "error": "Desktop is offline or the connect code is invalid" }).to_string(),
     )
+        .into_response()
 }
 
 async fn handle_root() -> impl IntoResponse {
